@@ -1,467 +1,78 @@
 <!DOCTYPE html>
-<html lang="vi">
-<head>
-<meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
-<title>ST DRUM FILTER - V18.4</title>
-<script src="https://unpkg.com/mqtt/dist/mqtt.min.js"></script>
+<html lang="vi"><head>
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no" charset="UTF-8">
+<title>ST DRUM FILTER - V18.6</title>
+<script src="https://unpkg.com/mqtt/dist/mqtt.min.js" async></script>
 <style>
-  :root {
-    --bg-outer: #050f2c;
-    --bg-panel: #0a205a;
-    --bg-card: #0d2a75;
-    --bg-deep: #071742;
-    --border-bright: #38bdf8;
-    --border-mid: #2563eb;
-    --text-main: #ffffff;
-    --text-cyan: #38bdf8;
-    --text-muted: #93c5fd;
-    --yellow: #facc15;
-    --orange: #fb923c;
-    --green: #22c55e;
-    --teal: #14b8a6;
-    --red: #ef4444;
-  }
+  body { background-color: #03031f; color: #ffffff; font-family: Arial, Helvetica, sans-serif; font-weight: bold; margin: 0; padding: 12px; }
+  .header { text-align: center; margin-bottom: 16px; padding: 16px; background: #080829; border: 2px solid #0088cc; border-radius: 12px; }
+  .header h2 { color: #ffffff; margin: 0; font-size: 22px; font-weight: 900; letter-spacing: 1px; }
+  .id-badge { display: inline-block; background: #1a1a40; border: 1px solid #4da6ff; color: #4da6ff; font-size: 14px; padding: 6px 14px; margin-top: 8px; border-radius: 20px; }
+  .net-banner { margin-top: 12px; padding: 12px; font-size: 14px; text-align: center; background: #0d2877; border: 1px solid #3b82f6; color: #ffffff; border-radius: 10px; cursor: pointer; font-weight: 900; }
+  .status-bar { display: flex; justify-content: space-between; font-size: 13px; color: #8ab4f8; margin-top: 12px; padding-top: 12px; border-top: 1px dashed #4da6ff; }
 
-  * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+  .card { background: #0a0a2e; border: 2px solid #005580; padding: 16px; margin-bottom: 16px; border-radius: 12px; }
 
-  body {
-    background: linear-gradient(180deg, #040d26 0%, #071947 100%);
-    color: var(--text-main);
-    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Arial, sans-serif;
-    font-weight: 700;
-    margin: 0;
-    padding: 10px;
-    min-height: 100vh;
-  }
-
-  .wrap {
-    max-width: 520px;
-    margin: 0 auto;
-  }
-
-  /* ===== KHUNG MÔ PHỎNG MÀN HÌNH TFT ===== */
-  .tft-frame {
-    background: var(--bg-panel);
-    border: 2px solid var(--border-bright);
-    border-radius: 14px;
-    padding: 10px;
-    margin-bottom: 14px;
-    box-shadow: 0 0 18px rgba(56, 189, 248, 0.22);
-  }
-
-  .tft-header {
-    background: var(--bg-card);
-    border: 1.5px solid var(--border-bright);
-    border-radius: 10px;
-    padding: 10px 12px;
-    margin-bottom: 8px;
-  }
-
-  .tft-top-row {
-    display: flex;
-    justify-content: space-between;
-    align-items: center;
-    gap: 8px;
-  }
-
-  .brand-title {
-    color: var(--text-cyan);
-    font-size: 20px;
-    font-weight: 900;
-    letter-spacing: 0.8px;
-    margin: 0;
-    text-shadow: 0 0 8px rgba(56, 189, 248, 0.35);
-  }
-
-  .clock-badge {
-    font-family: "Courier New", Consolas, monospace;
-    font-size: 20px;
-    font-weight: 900;
-    color: var(--yellow);
-    letter-spacing: 1px;
-    font-variant-numeric: tabular-nums;
-  }
-
-  .tft-sub-row {
-    display: flex;
-    justify-content: space-between;
-    align-items: center;
-    flex-wrap: wrap;
-    gap: 6px;
-    margin-top: 6px;
-    padding-top: 6px;
-    border-top: 1px dashed rgba(56, 189, 248, 0.45);
-    font-size: 12.5px;
-    color: var(--text-muted);
-  }
-
-  .id-pill {
-    background: rgba(56, 189, 248, 0.16);
-    border: 1px solid var(--border-bright);
-    color: #e0f2fe;
-    padding: 2px 9px;
-    border-radius: 99px;
-    cursor: pointer;
-    font-size: 12px;
-  }
-
-  .cloud-pill {
-    padding: 2px 9px;
-    border-radius: 99px;
-    font-size: 12px;
-    cursor: pointer;
-    border: 1px solid #3b82f6;
-    background: #0f2c75;
-    color: #e0f2fe;
-  }
-  .cloud-pill.is-cloud {
-    background: #064e3b;
-    border-color: var(--green);
-    color: #bbf7d0;
-  }
-  .cloud-pill.is-wait {
-    background: #713f12;
-    border-color: var(--yellow);
-    color: #fef08a;
-  }
-
-  /* 2 cột thông số giống TFT */
-  .tft-info-grid {
-    display: grid;
-    grid-template-columns: 0.92fr 1.08fr;
-    background: var(--bg-card);
-    border: 1.5px solid #3b82f6;
-    border-radius: 10px;
-    margin-bottom: 8px;
-    overflow: hidden;
-  }
-
-  .tft-info-col {
-    padding: 9px 10px;
-    font-size: 13.5px;
-    line-height: 1.65;
-  }
-
-  .tft-info-col:first-child {
-    border-right: 1.5px solid rgba(56, 189, 248, 0.4);
-  }
-
-  .kv-line {
-    display: flex;
-    justify-content: space-between;
-    gap: 4px;
-    white-space: nowrap;
-  }
-  .kv-label { color: #dbeafe; }
-  .kv-val { color: #ffffff; font-weight: 900; }
-  .kv-cyan { color: var(--text-cyan); }
-  .kv-green { color: #4ade80; }
-  .kv-orange { color: var(--orange); }
-  .kv-yellow { color: var(--yellow); }
-  .kv-red { color: #f87171; }
-
-  /* 3 thẻ K1 - K3 - K2 giống TFT */
-  .sensor-grid {
-    display: grid;
-    grid-template-columns: repeat(3, 1fr);
-    gap: 8px;
-  }
-
-  .sensor-box {
-    background: var(--bg-card);
-    border: 2px solid #3b82f6;
-    border-radius: 10px;
-    padding: 9px 5px 10px;
-    text-align: center;
-    transition: border-color 0.25s, background-color 0.25s;
-  }
-  .box-blue { border-color: #38bdf8; }
-  .box-purple { border-color: #60a5fa; }
+  .sensor-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; margin-bottom: 16px; }
+  .sensor-box { padding: 14px 6px; border-radius: 12px; text-align: center; color: #ffffff; border: 2px solid; background: #05051f; }
+  .box-blue { border-color: #3b82f6; }
+  .box-purple { border-color: #a855f7; }
   .box-green { border-color: #22c55e; }
-  .box-yellow { border-color: var(--yellow); background: #2e2405; }
-  .box-red { border-color: var(--red); background: #450a0a; }
+  .box-yellow { border-color: #f59e0b; }
+  .box-red { border-color: #ef4444; background: #2a0808; }
 
-  .s-title {
-    display: block;
-    font-size: 13px;
-    font-weight: 900;
-    color: #bae6fd;
-    margin-bottom: 8px;
-    letter-spacing: 0.3px;
-  }
+  .s-title { font-size: 14px; margin-bottom: 10px; display: block; color: #8ab4f8; font-weight: 900; }
+  .gauge-wrap { position: relative; width: 54px; height: 54px; margin: 0 auto 10px auto; }
+  .gauge-bg { position: absolute; top: 0; left: 0; width: 100%; height: 100%; border-radius: 50%; border: 4px solid #005580; box-sizing: border-box; }
+  .gauge-needle { position: absolute; bottom: 50%; left: 25px; width: 4px; height: 23px; background: #ffffff; transform-origin: bottom center; transform: rotate(-90deg); transition: transform 0.3s; border-radius: 2px; }
+  .s-status { font-size: 13px; font-weight: 900; line-height: 1.35; display: block; min-height: 32px; color: #ffffff !important; white-space: pre-line; }
 
-  /* Vòng tròn đồng tâm hiển thị chữ bên trong giống TFT */
-  .ring-wrap {
-    width: 64px;
-    height: 64px;
-    margin: 0 auto 8px;
-    border-radius: 50%;
-    border: 6px solid #1d4ed8;
-    background: rgba(5, 15, 44, 0.45);
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    font-size: 14px;
-    font-weight: 900;
-    color: #ffffff;
-    box-shadow: inset 0 0 8px rgba(0,0,0,0.35);
-    transition: border-color 0.25s, color 0.25s;
-  }
-  .ring-idle { border-color: #2563eb; color: #93c5fd; }
-  .ring-clean { border-color: #14b8a6; color: #5eead4; }
-  .ring-safe { border-color: #22c55e; color: #86efac; }
-  .ring-run { border-color: var(--yellow); color: var(--yellow); }
-  .ring-warn { border-color: var(--orange); color: #fed7aa; }
-  .ring-err { border-color: var(--red); color: #fecaca; }
+  @keyframes blinkError { 0% { border-color: #ff0000; background: #4a0000; } 50% { border-color: #880000; background: #05051f; } 100% { border-color: #ff0000; background: #4a0000; } }
+  .error-blink { animation: blinkError 0.6s infinite !important; }
 
-  .s-status {
-    display: block;
-    font-size: 12.5px;
-    font-weight: 800;
-    line-height: 1.3;
-    min-height: 32px;
-    color: #e0f2fe;
-  }
+  .overview-title { font-size: 14px; color: #4da6ff; padding-bottom: 10px; border-bottom: 1px dashed #005580; margin-bottom: 12px; text-transform: uppercase; font-weight: 900; }
+  .ov-flex { display: flex; justify-content: space-between; align-items: center; }
+  .ov-text-green { color: #4ade80; font-size: 16px; margin: 0 0 6px 0; font-weight: 900; }
+  .ov-text-grey { color: #8ab4f8; font-size: 13px; margin: 0; }
+  .ov-count { color: #ffffff; font-size: 28px; margin: 4px 0 0 0; font-weight: 900; }
 
-  .tft-footer-bar {
-    margin-top: 8px;
-    padding: 6px 10px;
-    background: var(--bg-deep);
-    border: 1px solid rgba(56, 189, 248, 0.35);
-    border-radius: 8px;
-    display: flex;
-    justify-content: space-between;
-    align-items: center;
-    font-size: 12px;
-    color: #93c5fd;
-  }
+  .btn { display: block; width: 100%; padding: 14px; margin-bottom: 10px; font-size: 15px; text-align: center; cursor: pointer; font-weight: 900; border-radius: 10px; border: 2px solid; color: #ffffff; box-sizing: border-box; }
+  .btn-manual { border-color: #22c55e; background: #06402b; }
+  .btn-bypass { border-color: #f59e0b; background: #5c3a06; }
+  .btn-mode { border-color: #3b82f6; background: #0e3073; }
+  .btn-guide { border-color: #0088cc; background: #082347; color: #7dd3fc; }
+  .btn-danger { border-color: #ef4444; background: #4a0000; }
+  .btn:active { transform: scale(0.97); opacity: 0.8; }
 
-  .hdsd-link {
-    background: #1d4ed8;
-    color: #ffffff;
-    border: 1px solid var(--border-bright);
-    border-radius: 6px;
-    padding: 4px 10px;
-    font-size: 12px;
-    font-weight: 800;
-    cursor: pointer;
-  }
+  .btn-sm { background: #1a1a40; color: #ffffff; border: 1px solid #4da6ff; padding: 6px 14px; cursor: pointer; font-size: 18px; font-weight: 900; border-radius: 6px; }
 
-  @keyframes blinkError {
-    0% { border-color: #ef4444; background: #5a0b0b; }
-    50% { border-color: #991b1b; background: #1c0712; }
-    100% { border-color: #ef4444; background: #5a0b0b; }
-  }
-  .error-blink { animation: blinkError 0.65s infinite !important; }
+  .app-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin-top: 8px; }
+  .app-box { background: #05051f; border: 2px solid #005580; padding: 12px; text-align: center; border-radius: 10px; }
+  .app-val { font-size: 22px; color: #ffffff; margin: 6px 0; font-weight: 900; }
 
-  /* ===== BANNER CẢNH BÁO ===== */
-  .warn-banner {
-    display: none;
-    background: #450a0a;
-    border: 2px solid var(--red);
-    color: #ffffff;
-    padding: 12px;
-    margin-bottom: 12px;
-    text-align: center;
-    font-weight: 900;
-    border-radius: 10px;
-    font-size: 13.5px;
-  }
-  .remind-banner {
-    display: none;
-    background: #422006;
-    border: 2px solid var(--yellow);
-    color: #fef08a;
-    padding: 11px;
-    margin-bottom: 12px;
-    text-align: center;
-    font-weight: 900;
-    border-radius: 10px;
-    font-size: 13.5px;
-  }
+  .input-wifi { width: 100%; box-sizing: border-box; padding: 12px; margin-bottom: 10px; background: #05051f; border: 2px solid #005580; color: #ffffff; font-size: 15px; font-weight: bold; border-radius: 8px; outline: none; }
+  .input-wifi:focus { border-color: #4da6ff; }
+  .warn-banner { display: none; background: #3a0000; border: 2px solid #ef4444; color: #ffffff; padding: 14px; margin-bottom: 16px; text-align: center; font-weight: 900; border-radius: 10px; font-size: 14px; line-height: 1.45; }
+  .remind-banner { display: none; background: #332200; border: 2px solid #f59e0b; color: #fcd34d; padding: 12px; margin-bottom: 16px; text-align: center; font-weight: 900; border-radius: 10px; font-size: 14px; line-height: 1.4; }
+  .terms-strip { background: #2a1800; border: 1px dashed #f59e0b; color: #fcd34d; padding: 10px; border-radius: 8px; font-size: 12px; font-weight: normal; line-height: 1.45; margin-bottom: 10px; }
+  .wifi-msg { padding: 10px; font-size: 14px; color: #fcd34d; margin-bottom: 12px; text-align: center; font-weight: 900; background: #1a1500; border: 1px dashed #f59e0b; border-radius: 8px; }
+  .log-box { max-height: 150px; overflow-y: auto; padding: 10px; background: #05051f; border-radius: 8px; border: 2px solid #005580; }
+  .log-row { display: flex; justify-content: space-between; font-size: 13px; color: #8ab4f8; padding: 8px 0; border-bottom: 1px dashed #005580; font-weight: bold; }
 
-  /* ===== CÁC THẺ CHỨC NĂNG ===== */
-  .card {
-    background: var(--bg-panel);
-    border: 1.5px solid var(--border-mid);
-    padding: 14px;
-    margin-bottom: 12px;
-    border-radius: 12px;
-  }
-
-  .overview-title {
-    font-size: 13.5px;
-    color: var(--text-cyan);
-    padding-bottom: 8px;
-    border-bottom: 1px dashed rgba(56, 189, 248, 0.4);
-    margin-bottom: 12px;
-    text-transform: uppercase;
-    font-weight: 900;
-    letter-spacing: 0.4px;
-  }
-
-  .ov-flex {
-    display: flex;
-    justify-content: space-between;
-    align-items: center;
-    gap: 10px;
-  }
-
-  .ov-text-green { color: #4ade80; font-size: 15px; margin: 0 0 4px 0; font-weight: 900; }
-  .ov-text-grey { color: var(--text-muted); font-size: 13px; margin: 0; }
-  .ov-count { color: var(--yellow); font-size: 26px; margin: 2px 0 0 0; font-weight: 900; }
-
-  .btn {
-    display: block;
-    width: 100%;
-    padding: 13px 12px;
-    margin-bottom: 9px;
-    font-size: 14.5px;
-    text-align: center;
-    cursor: pointer;
-    font-weight: 900;
-    border-radius: 10px;
-    border: 2px solid;
-    color: #ffffff;
-    transition: transform 0.1s, opacity 0.15s;
-  }
-  .btn:last-child { margin-bottom: 0; }
-  .btn-manual { border-color: #22c55e; background: #065f46; }
-  .btn-mode { border-color: #38bdf8; background: #1d4ed8; }
-  .btn-bypass { border-color: #f59e0b; background: #78350f; }
-  .btn-danger { border-color: #ef4444; background: #7f1d1d; }
-  .btn:active { transform: scale(0.98); opacity: 0.85; }
-
-  .btn-sm {
-    background: var(--bg-card);
-    color: #ffffff;
-    border: 1.5px solid var(--border-bright);
-    padding: 6px 14px;
-    cursor: pointer;
-    font-size: 18px;
-    font-weight: 900;
-    border-radius: 8px;
-  }
-  .btn-sm:active { transform: scale(0.95); }
-
-  .time-val {
-    display: inline-block;
-    width: 46px;
-    text-align: center;
-    font-weight: 900;
-    font-size: 20px;
-    color: var(--yellow);
-  }
-
-  /* Bảng thống kê 24h */
-  .app-grid {
-    display: grid;
-    grid-template-columns: 1fr 1fr;
-    gap: 10px;
-  }
-  .app-box {
-    background: var(--bg-deep);
-    border: 1.5px solid #2563eb;
-    padding: 10px 8px;
-    text-align: center;
-    border-radius: 10px;
-  }
-  .app-label {
-    display: block;
-    font-size: 11.5px;
-    color: var(--text-muted);
-    line-height: 1.3;
-  }
-  .app-val {
-    font-size: 21px;
-    color: #ffffff;
-    margin: 5px 0 2px;
-    font-weight: 900;
-  }
-  .app-sub {
-    font-size: 11px;
-    color: #60a5fa;
-  }
-
-  /* Wi-Fi & Log */
-  .input-wifi {
-    width: 100%;
-    padding: 11px 12px;
-    margin-bottom: 9px;
-    background: var(--bg-deep);
-    border: 1.5px solid #2563eb;
-    color: #ffffff;
-    font-size: 14.5px;
-    font-weight: 700;
-    border-radius: 8px;
-    outline: none;
-  }
-  .input-wifi:focus { border-color: var(--border-bright); }
-
-  .wifi-msg {
-    padding: 9px;
-    font-size: 13px;
-    color: #fde047;
-    margin-bottom: 10px;
-    text-align: center;
-    font-weight: 800;
-    background: rgba(120, 53, 15, 0.35);
-    border: 1px dashed #f59e0b;
-    border-radius: 8px;
-  }
-
-  .log-box {
-    max-height: 165px;
-    overflow-y: auto;
-    padding: 8px 10px;
-    background: var(--bg-deep);
-    border-radius: 8px;
-    border: 1.5px solid #2563eb;
-  }
-  .log-row {
-    display: flex;
-    justify-content: space-between;
-    font-size: 13px;
-    color: #bfdbfe;
-    padding: 7px 0;
-    border-bottom: 1px dashed rgba(56, 189, 248, 0.25);
-  }
-  .log-row:last-child { border-bottom: none; }
-
-  /* Modal HDSD */
-  .modal-bg {
-    display: none;
-    position: fixed;
-    inset: 0;
-    background: rgba(2, 8, 23, 0.82);
-    z-index: 999;
-    padding: 14px;
-    overflow-y: auto;
-  }
-  .modal-box {
-    max-width: 480px;
-    margin: 18px auto;
-    background: var(--bg-panel);
-    border: 2px solid var(--border-bright);
-    border-radius: 14px;
-    padding: 16px;
-    color: #e0f2fe;
-    font-weight: 600;
-    font-size: 13.5px;
-    line-height: 1.55;
-  }
-  .modal-box h3 {
-    margin: 0 0 10px 0;
-    color: var(--yellow);
-    font-size: 16px;
-    border-bottom: 1px dashed var(--border-bright);
-    padding-bottom: 8px;
-  }
-  .modal-box ul { padding-left: 18px; margin: 6px 0 12px; }
-  .modal-box li { margin-bottom: 6px; }
+  .guide-panel { display: none; margin-top: 12px; }
+  .guide-tabs { display: grid; grid-template-columns: repeat(4, 1fr); gap: 5px; margin-bottom: 12px; }
+  .g-tab { padding: 8px 2px; font-size: 11px; font-weight: 900; text-align: center; background: #05051f; border: 1px solid #005580; border-radius: 8px; color: #8ab4f8; cursor: pointer; }
+  .g-tab.active { background: #0e3073; border-color: #4da6ff; color: #ffffff; }
+  .g-sec { display: none; background: #05051f; border: 1px solid #005580; border-radius: 8px; padding: 12px; font-size: 13px; font-weight: normal; line-height: 1.55; color: #e2e8f0; }
+  .g-sec.active { display: block; }
+  .g-sec h4 { margin: 10px 0 6px 0; color: #4da6ff; font-size: 13px; font-weight: 900; text-transform: uppercase; }
+  .g-sec h4:first-child { margin-top: 0; }
+  .g-sec ul { margin: 0 0 8px 0; padding-left: 18px; }
+  .g-sec li { margin-bottom: 6px; }
+  .g-hl { color: #fcd34d; font-weight: bold; }
+  .g-ok { color: #4ade80; font-weight: bold; }
+  .g-err { color: #f87171; font-weight: bold; }
 </style>
-
 <script>
   var pausePolling = false;
   var mqttClient = null;
@@ -469,7 +80,7 @@
   var devId = urlParams.get('id') || localStorage.getItem('saved_device_id') || "MA-9059";
   if (devId) { localStorage.setItem('saved_device_id', devId); }
   var useMqttFallback = false;
-  var curData = { t1: 20, t3: 20, t3off: 10, mode: 0, byp: 0, rk1: 0, rk3: 0 };
+  var curData = { t1: 20, t3: 20, t3off: 30, mode: 0, byp: 0, rk1: 0, rk3: 0, lock: 0 };
   var lockUntil = 0;
   var localRk1 = 0;
   var localRk3 = 0;
@@ -483,27 +94,23 @@
     return m + "p " + r + "s";
   };
 
-  var changeDeviceId = () => {
-    var nextId = prompt("Nhập MÃ MÁY cần theo dõi (ví dụ: MA-1092):", devId);
-    if (!nextId) return;
-    nextId = nextId.trim().toUpperCase();
-    if (!nextId || nextId === devId) return;
-    devId = nextId;
-    localStorage.setItem('saved_device_id', devId);
-    document.getElementById('dev_id').innerText = 'ID: ' + devId;
-    if (mqttClient) {
-      try { mqttClient.end(true); } catch (e) {}
-      mqttClient = null;
-    }
-    if (useMqttFallback) {
-      startMqtt4G();
+  var toggleGuide = () => {
+    var p = document.getElementById('guide_panel');
+    var b = document.getElementById('btn_guide');
+    if (p.style.display === 'block') {
+      p.style.display = 'none';
+      b.innerText = 'MỞ HƯỚNG DẪN & ĐIỀU KHOẢN BẢO HÀNH';
     } else {
-      loadData();
+      p.style.display = 'block';
+      b.innerText = 'THU GỌN HƯỚNG DẪN & ĐIỀU KHOẢN';
     }
   };
 
-  var toggleHDSD = (show) => {
-    document.getElementById('hdsd_modal').style.display = show ? 'block' : 'none';
+  var showGuideTab = (idx) => {
+    for (var i = 0; i < 4; i++) {
+      document.getElementById('gtab_' + i).className = (i === idx) ? 'g-tab active' : 'g-tab';
+      document.getElementById('gsec_' + i).className = (i === idx) ? 'g-sec active' : 'g-sec';
+    }
   };
 
   var updateCountdownUI = () => {
@@ -511,14 +118,22 @@
     var sttEl = document.getElementById('ov_stt');
     var maxRem = Math.max(localRk1, localRk3);
 
+    if (curData.lock == 1) {
+      sttEl.innerText = 'ĐANG KHÓA AN TOÀN QUÁ TẢI!';
+      sttEl.style.color = '#ef4444';
+      btnMan.innerText = 'BẤM ĐỂ MỞ KHÓA & XỊT RỬA K3';
+      btnMan.className = 'btn btn-danger';
+      return;
+    }
+
     if (maxRem > 0) {
       sttEl.innerText = 'ĐANG CHẠY: K1 (' + localRk1 + 's) | K3 (' + localRk3 + 's)';
-      sttEl.style.color = '#facc15';
+      sttEl.style.color = '#4ade80';
       btnMan.innerText = 'ĐANG XỊT RỬA... CÒN ' + maxRem + ' GIÂY';
       btnMan.className = 'btn btn-bypass';
     } else {
       sttEl.innerText = 'HỆ THỐNG ĐANG CHỜ';
-      sttEl.style.color = '#4ade80';
+      sttEl.style.color = '#8ab4f8';
       btnMan.innerText = 'KÍCH XỊT RỬA K3 (XỊT LỒNG) NGAY';
       btnMan.className = 'btn btn-manual';
     }
@@ -529,35 +144,26 @@
       if (localRk1 > 0) localRk1--;
       if (localRk3 > 0) localRk3--;
       updateCountdownUI();
-      if (localRk1 > 0) {
-        document.getElementById('s1_ring').innerText = localRk1 + 's';
-        document.getElementById('s1_txt').innerText = 'Đang bơm (' + localRk1 + 's)';
-      }
-      if (localRk3 > 0) {
-        document.getElementById('s2_ring').innerText = localRk3 + 's';
-        document.getElementById('s2_txt').innerText = 'Đang xịt (' + localRk3 + 's)';
-      }
     }
   }, 1000);
 
   var renderUI = (d) => {
     curData = d;
     if (d.id) { devId = d.id; localStorage.setItem('saved_device_id', devId); }
-
-    document.getElementById('dev_id').innerText = 'ID: ' + devId;
-    document.getElementById('clk_val').innerText = d.clk || '--:--:--';
+    document.getElementById('dev_id').innerText = 'MÃ MÁY: ' + devId + ' | ' + d.clk;
+    var gIdEl = document.getElementById('guide_dev_id');
+    if (gIdEl) gIdEl.innerText = 'ST_DRUM_' + devId;
 
     var nb = document.getElementById('net_banner');
     if (useMqttFallback) {
-      nb.className = 'cloud-pill is-cloud';
-      nb.innerText = 'Cloud: ON (4G)';
+      nb.style.background = '#06402b';
+      nb.style.borderColor = '#22c55e';
+      nb.innerText = 'ĐÃ CHUYỂN SANG CHUẨN 4G CLOUD';
     } else {
-      nb.className = 'cloud-pill';
-      nb.innerText = 'LAN / AP (Chạm đổi 4G)';
+      nb.style.background = '#0d2877';
+      nb.style.borderColor = '#3b82f6';
+      nb.innerText = 'ĐANG DÙNG WI-FI NỘI BỘ (AP / LAN)';
     }
-
-    document.getElementById('sys_ip').innerText = useMqttFallback ? ('IP: ' + (d.ip || '--')) : ('AP/IP: ' + (d.ip || '192.168.4.1'));
-    document.getElementById('sys_up').innerText = 'WiFi: ' + (d.wf_stt || '--');
 
     if (Date.now() > lockUntil) {
       localRk1 = parseInt(d.rk1) || 0;
@@ -567,212 +173,129 @@
       updateCountdownUI();
     }
 
-    // --- K1 - BƠM ---
     var s1_ngap = (d.s1 == 0);
-    var col1 = document.getElementById('col_s1');
-    var ring1 = document.getElementById('s1_ring');
+    var ndl1 = document.getElementById('s1_needle');
     var txt1 = document.getElementById('s1_txt');
-    if (localRk1 > 0 || d.k1_run) {
-      col1.className = 'sensor-box box-yellow';
-      ring1.className = 'ring-wrap ring-run';
-      ring1.innerText = (localRk1 > 0 ? localRk1 + 's' : 'CHẠY');
-      txt1.innerText = 'Đang bơm (' + localRk1 + 's)';
-    } else if (s1_ngap) {
-      col1.className = 'sensor-box box-yellow';
-      ring1.className = 'ring-wrap ring-warn';
-      ring1.innerText = 'NGẬP';
-      txt1.innerText = 'Sắp tràn máng';
+    var col1 = document.getElementById('col_s1');
+    if (d.lock == 1) {
+      ndl1.style.transform = 'rotate(0deg)'; txt1.innerText = 'BỊ KHÓA\nQUÁ TẢI!';
+      col1.className = 'sensor-box box-red error-blink';
+    } else if (localRk1 > 0) {
+      ndl1.style.transform = 'rotate(90deg)'; txt1.innerText = 'ĐANG BƠM\n(' + localRk1 + 's)';
+      col1.className = 'sensor-box box-green';
     } else {
+      ndl1.style.transform = s1_ngap ? 'rotate(45deg)' : 'rotate(-90deg)';
+      txt1.innerText = s1_ngap ? 'NGẬP\n(SẮP TRÀN)' : 'TỐT\n(CHỜ)';
       col1.className = 'sensor-box box-blue';
-      ring1.className = 'ring-wrap ring-idle';
-      ring1.innerText = 'TỐT';
-      txt1.innerText = 'Tốt (chờ)';
     }
 
-    // --- K3 - XỊT ---
     var k3_ngap = (d.s2 == 0);
-    var col2 = document.getElementById('col_s2');
-    var ring2 = document.getElementById('s2_ring');
+    var ndl2 = document.getElementById('s2_needle');
     var txt2 = document.getElementById('s2_txt');
-    if (localRk3 > 0 || d.k3_run) {
+    var col2 = document.getElementById('col_s2');
+    if (d.lock == 1) {
+      ndl2.style.transform = 'rotate(0deg)'; txt2.innerText = 'BỊ KHÓA\nQUÁ TẢI!';
+      col2.className = 'sensor-box box-red error-blink';
+    } else if (localRk3 > 0 || d.k3_run) {
+      ndl2.style.transform = 'rotate(90deg)'; txt2.innerText = 'ĐANG XỊT\n(' + localRk3 + 's)';
       col2.className = 'sensor-box box-yellow';
-      ring2.className = 'ring-wrap ring-run';
-      ring2.innerText = (localRk3 > 0 ? localRk3 + 's' : 'XỊT');
-      txt2.innerText = 'Đang xịt (' + localRk3 + 's)';
     } else if (k3_ngap) {
+      ndl2.style.transform = 'rotate(45deg)'; txt2.innerText = 'CẢM BIẾN NGẬP\n(SẠCH)';
       col2.className = 'sensor-box box-purple';
-      ring2.className = 'ring-wrap ring-clean';
-      ring2.innerText = 'SẠCH';
-      txt2.innerText = 'Ngập (sạch)';
     } else {
-      col2.className = 'sensor-box box-yellow';
-      ring2.className = 'ring-wrap ring-warn';
-      ring2.innerText = 'CẠN';
-      txt2.innerText = 'Cạn (chờ xả)';
+      ndl2.style.transform = 'rotate(-90deg)'; txt2.innerText = 'CẠN LỒNG\n(CHỜ XẢ)';
+      col2.className = 'sensor-box box-purple';
     }
 
-    // --- K2 - CẠN ---
     var k2_safe = (d.s3 == 0);
-    var k2Err = parseInt(d.k2_24h) || 0;
-    var col3 = document.getElementById('col_s3');
-    var ring3 = document.getElementById('s3_ring');
+    var ndl3 = document.getElementById('s3_needle');
     var txt3 = document.getElementById('s3_txt');
-    var tftK2El = document.getElementById('tft_k2_stt');
-
+    var col3 = document.getElementById('col_s3');
     if (d.byp == 1) {
+      ndl3.style.transform = 'rotate(90deg)'; txt3.innerText = 'ĐANG BỎ\nQUA K2';
       col3.className = 'sensor-box box-yellow';
-      ring3.className = 'ring-wrap ring-warn';
-      ring3.innerText = 'BỎ QUA';
-      txt3.innerText = 'Đang bỏ qua K2';
-      tftK2El.innerText = 'K2 bỏ qua (' + k2Err + '/20)';
-      tftK2El.className = 'kv-yellow';
     } else if (k2_safe) {
+      ndl3.style.transform = 'rotate(45deg)'; txt3.innerText = 'AN TOÀN\n(NGẬP)';
       col3.className = 'sensor-box box-green';
-      ring3.className = 'ring-wrap ring-safe';
-      ring3.innerText = k2Err + '/20';
-      txt3.innerText = 'An toàn';
-      tftK2El.innerText = 'K2 tốt (' + k2Err + '/20)';
-      tftK2El.className = (k2Err > 15) ? 'kv-red' : 'kv-green';
     } else {
+      ndl3.style.transform = 'rotate(-90deg)'; txt3.innerText = 'BÁO CẠN!\n(NGẮT BƠM)';
       col3.className = 'sensor-box box-red error-blink';
-      ring3.className = 'ring-wrap ring-err';
-      ring3.innerText = 'CẠN!';
-      txt3.innerText = 'Báo cạn! Ngắt bơm';
-      tftK2El.innerText = 'K2 BÁO CẠN (' + k2Err + '/20)';
-      tftK2El.className = 'kv-red';
     }
 
-    // --- Đếm tách K1 & K3 trong 24h (tương thích ngược bản cũ) ---
-    var hasSplit = (typeof d.k1_24h !== 'undefined' && typeof d.k3_24h !== 'undefined');
-    var k1_24 = hasSplit ? (parseInt(d.k1_24h) || 0) : null;
-    var k3_24 = hasSplit ? (parseInt(d.k3_24h) || 0) : null;
-    var w24 = parseInt(d.w_24h) || 0;
-
-    var tft24El = document.getElementById('tft_24h_stt');
-    if (w24 > 300 || (k3_24 !== null && k3_24 > 300)) {
-      tft24El.innerText = 'Nhắc: >300L/24h!';
-      tft24El.className = 'kv-red';
-    } else if (hasSplit) {
-      tft24El.innerText = '24h K1:' + k1_24 + '  K3:' + k3_24;
-      if (k1_24 >= 10) tft24El.className = 'kv-red';
-      else if (k1_24 >= 5) tft24El.className = 'kv-yellow';
-      else tft24El.className = 'kv-orange';
-    } else {
-      tft24El.innerText = 'Xả 24h: ' + w24 + '/300';
-      tft24El.className = 'kv-orange';
-    }
-
-    // --- Cảnh báo K2 & Nhắc vệ sinh / kiểm tra que đo ---
     var warnBox = document.getElementById('warn_box');
-    if (k2Err > 20) {
-      warnBox.style.display = 'block';
-      warnBox.className = 'warn-banner error-blink';
-      warnBox.innerText = 'CẢNH BÁO: DRUM BẨN! (K2 cạn ' + k2Err + ' lần/24h)';
+    if (d.lock == 1) {
+      warnBox.style.display = 'block'; warnBox.className = 'warn-banner error-blink';
+      warnBox.innerText = 'KHÓA AN TOÀN QUÁ TẢI! Rơ-le chạy quá thời gian cài đặt nên đã tự ngắt. Hãy kiểm tra que đo S1/S2 rồi bấm KÍCH XỊT K3 (hoặc Nút 1 trên tủ) để mở khóa.';
+    } else if (d.k2_24h > 20) {
+      warnBox.style.display = 'block'; warnBox.className = 'warn-banner error-blink';
+      warnBox.innerText = 'CẢNH BÁO: DRUM BẨN CẦN VỆ SINH! (K2 đã báo cạn ' + d.k2_24h + ' lần trong 24h)';
     } else if (!k2_safe && d.byp == 0) {
-      warnBox.style.display = 'block';
-      warnBox.className = 'warn-banner';
-      warnBox.innerText = 'CẢNH BÁO: HỤT NƯỚC K2! ĐÃ NGẮT BƠM BẢO VỆ.';
+      warnBox.style.display = 'block'; warnBox.className = 'warn-banner';
+      warnBox.innerText = 'CẢNH BÁO: HỤT NƯỚC K2! ĐÃ NGẮT BƠM BẢO VỆ (Nếu lỗi que K2, bấm Bỏ qua K2 để chạy tạm trong 24h).';
     } else {
       warnBox.style.display = 'none';
     }
 
     var remBox = document.getElementById('remind_box');
-    if (hasSplit && k1_24 >= 10) {
+    if (d.w_24h > 300) {
       remBox.style.display = 'block';
-      remBox.style.borderColor = '#ef4444';
-      remBox.style.background = '#450a0a';
-      remBox.style.color = '#fecaca';
-      remBox.innerText = 'LƯU Ý: K1 CHẠY NHIỀU (' + k1_24 + ' LẦN/24H) — KIỂM TRA LƯỚI LỌC HOẶC QUE CẢM BIẾN K3!';
-    } else if (hasSplit && k1_24 >= 5) {
-      remBox.style.display = 'block';
-      remBox.style.borderColor = '#facc15';
-      remBox.style.background = '#422006';
-      remBox.style.color = '#fef08a';
-      remBox.innerText = 'THEO DÕI: K1 đã kích ' + k1_24 + ' lần/24h — chú ý vệ sinh lưới hoặc kiểm tra que K3.';
-    } else if (w24 > 300 || (k3_24 !== null && k3_24 > 300)) {
-      remBox.style.display = 'block';
-      remBox.style.borderColor = '#ef4444';
-      remBox.style.background = '#450a0a';
-      remBox.style.color = '#fecaca';
-      remBox.innerText = 'NHẮC NHỞ: Số lần xả vượt 300 lần/24h — nên kiểm tra vệ sinh lồng lưới!';
+      remBox.innerText = 'NHẮC NHỞ: Drum hôm nay xả quá 300 lần/24h (Hiện tại: ' + d.w_24h + ' lần) - Nên kiểm tra vệ sinh lưới lọc!';
     } else {
       remBox.style.display = 'none';
     }
 
-    // --- Cập nhật khung thông số & nút điều khiển ---
     if (Date.now() > lockUntil) {
-      document.getElementById('ov_cnt').innerText = d.cnt || 0;
-      document.getElementById('tft_mode_stt').innerText = d.mode == 0 ? 'Chế độ: Tự động' : 'Chế độ: Timer';
-      document.getElementById('btn_mode').innerText = d.mode == 0 ? 'CHẾ ĐỘ K3: AUTO CẢM BIẾN' : 'CHẾ ĐỘ K3: TIMER LUÂN PHIÊN';
-      document.getElementById('btn_byp').innerText = (d.byp == 1) ? 'ĐANG BỎ QUA K2 (BẤM BẬT LẠI)' : 'BỎ QUA BẢO VỆ K2 (KHI LỖI QUE)';
+      document.getElementById('ov_cnt').innerText = d.cnt;
+      document.getElementById('btn_mode').innerText = d.mode == 0 ? 'CHẾ ĐỘ K3: TỰ ĐỘNG CẢM BIẾN' : 'CHẾ ĐỘ K3: HẸN GIỜ LUÂN PHIÊN';
+      document.getElementById('btn_byp').innerText = (d.byp == 1) ? 'ĐANG BỎ QUA K2 (BẤM ĐỂ BẬT LẠI BẢO VỆ)' : 'BỎ QUA BẢO VỆ K2 (TẠM TRONG 24H)';
 
       var bypBtn = document.getElementById('btn_byp');
-      bypBtn.className = (d.byp == 1) ? 'btn btn-danger' : 'btn btn-bypass';
+      if (d.byp == 1) {
+        bypBtn.className = 'btn btn-danger';
+      } else {
+        bypBtn.className = 'btn btn-bypass';
+      }
 
       document.getElementById('t1').innerText = d.t1;
       document.getElementById('t3').innerText = d.t3;
       document.getElementById('t3off').innerText = d.t3off;
-
-      document.getElementById('tft_t1').innerText = d.t1 + 's';
-      document.getElementById('tft_t3').innerText = d.t3 + 's';
-      document.getElementById('tft_t3off').innerText = d.t3off + 'p';
     }
 
-    // --- Bảng thống kê 24h ---
-    var k1Box = document.getElementById('k1_24_val');
-    var k3Box = document.getElementById('k3_24_val');
-    if (hasSplit) {
-      k1Box.innerText = k1_24;
-      k1Box.style.color = (k1_24 >= 10) ? '#f87171' : ((k1_24 >= 5) ? '#facc15' : '#38bdf8');
-      document.getElementById('k1_24_sub').innerText = (k1_24 >= 10) ? 'Bất thường! Xem que/lưới' : ((k1_24 >= 5) ? 'Cần để ý K3/lưới' : 'Bình thường');
-      k3Box.innerText = k3_24;
-      k3Box.style.color = (k3_24 > 300) ? '#f87171' : '#4ade80';
-    } else {
-      k1Box.innerText = '--';
-      k1Box.style.color = '#93c5fd';
-      document.getElementById('k1_24_sub').innerText = 'Chờ firmware V18.4';
-      k3Box.innerText = w24;
-      k3Box.style.color = '#4ade80';
-    }
-
-    document.getElementById('w24_val').innerText = w24 + ' / 300';
-    document.getElementById('w24_val').style.color = (w24 > 300) ? '#f87171' : '#fb923c';
-    document.getElementById('k2_24_val').innerText = k2Err + ' / 20';
-    document.getElementById('k2_24_val').style.color = (k2Err > 15) ? '#f87171' : '#ffffff';
+    document.getElementById('w24_val').innerText = d.w_24h + ' / 300';
+    document.getElementById('k2_24_val').innerText = d.k2_24h + ' / 20';
+    document.getElementById('k2_24_val').style.color = (d.k2_24h > 15) ? '#ef4444' : '#ffffff';
     document.getElementById('avg_int').innerText = fmtMin(d.avg_t);
-    document.getElementById('rem_24h').innerText = d.rem_t || '--';
+    document.getElementById('rem_24h').innerText = d.rem_t;
+    document.getElementById('sys_ip').innerText = useMqttFallback ? 'KẾT NỐI: 4G CLOUD' : d.ip;
+    document.getElementById('sys_up').innerText = 'WIFI: ' + d.wf_stt;
 
     var lh = '';
-    var logsArr = Array.isArray(d.logs) ? d.logs : [];
-    if (logsArr.length === 0) {
-      lh = '<div class="log-row"><span>Chưa có nhật ký xả gần đây</span><span>--</span></div>';
-    } else {
-      logsArr.forEach(lg => {
-        var m = Math.floor(lg.t / 60);
-        var s = lg.t % 60;
-        var tStr = (m > 0) ? (m + 'p ' + s + 's') : (s + 's');
-        lh += `<div class="log-row"><span>#${lg.n} [${lg.tm}]</span><span>Cách: ${tStr}</span></div>`;
-      });
-    }
+    d.logs.forEach(lg => {
+      var m = Math.floor(lg.t / 60); var s = lg.t % 60;
+      var tStr = (m > 0) ? (m + 'p ' + s + 's') : (s + 's');
+      lh += `<div class="log-row"><span>#${lg.n} [${lg.tm}]</span><span>Cách trước: ${tStr}</span></div>`;
+    });
     document.getElementById('log_box').innerHTML = lh;
   };
 
   var startMqtt4G = () => {
+    if (typeof mqtt === 'undefined') return;
     useMqttFallback = true;
     var nb = document.getElementById('net_banner');
     if (!mqttClient) {
-      nb.className = 'cloud-pill is-wait';
-      nb.innerText = 'Đang nối 4G Cloud...';
+      nb.style.background = '#5c3a06';
+      nb.style.borderColor = '#f59e0b';
+      nb.innerText = 'ĐANG KẾT NỐI 4G CLOUD...';
       var brokerUrl = (window.location.protocol === 'https:') ? 'wss://broker.emqx.io:8084/mqtt' : 'ws://broker.emqx.io:8083/mqtt';
       mqttClient = mqtt.connect(brokerUrl, { keepalive: 30, reconnectPeriod: 2000 });
       mqttClient.on('connect', () => {
-        nb.className = 'cloud-pill is-cloud';
-        nb.innerText = 'Cloud: ON (4G)';
+        nb.style.background = '#06402b';
+        nb.style.borderColor = '#22c55e';
+        nb.innerText = 'ĐÃ CHUYỂN SANG CHUẨN 4G CLOUD';
+        document.getElementById('sys_ip').innerText = 'KẾT NỐI: 4G CLOUD';
         mqttClient.subscribe("miniaqua/drum/" + devId + "/state");
       });
-      mqttClient.on('message', (topic, msg) => {
-        try { renderUI(JSON.parse(msg.toString())); } catch (e) {}
-      });
+      mqttClient.on('message', (topic, msg) => { renderUI(JSON.parse(msg.toString())); });
     }
   };
 
@@ -781,288 +304,218 @@
     var ctrl = new AbortController();
     var tid = setTimeout(() => ctrl.abort(), 1600);
     fetch('/data', { signal: ctrl.signal }).then(r => r.json()).then(d => {
-      clearTimeout(tid);
-      renderUI(d);
+      clearTimeout(tid); renderUI(d);
     }).catch(e => {
       clearTimeout(tid);
-      startMqtt4G();
+      if (window.location.hostname !== '192.168.4.1') { startMqtt4G(); }
     });
   };
 
-  setInterval(loadData, 1200);
+  setInterval(loadData, 2000);
 
   var sendBtn = (id) => {
-    if (id == 100) { if (!confirm('CẬP NHẬT PHẦN MỀM OTA TỪ GITHUB?')) return; }
-    if (id == 9) { if (!confirm('XÁC NHẬN RESET TỔNG BỘ ĐẾM?')) return; }
+    if (id == 100) { if (!confirm('Bạn có chắc chắn muốn cập nhật phần mềm OTA từ GitHub không?')) return; }
     lockUntil = Date.now() + 3000;
-
-    if (id == 1) { localRk3 = curData.t3 || 20; updateCountdownUI(); }
-    if (id == 5) {
-      curData.mode = curData.mode == 0 ? 1 : 0;
-      document.getElementById('tft_mode_stt').innerText = curData.mode == 0 ? 'Chế độ: Tự động' : 'Chế độ: Timer';
-      document.getElementById('btn_mode').innerText = curData.mode == 0 ? 'CHẾ ĐỘ K3: AUTO CẢM BIẾN' : 'CHẾ ĐỘ K3: TIMER LUÂN PHIÊN';
-    }
+    if (id == 1) { curData.lock = 0; localRk3 = curData.t3 || 20; updateCountdownUI(); }
+    if (id == 5) { curData.mode = curData.mode == 0 ? 1 : 0; document.getElementById('btn_mode').innerText = curData.mode == 0 ? 'CHẾ ĐỘ K3: TỰ ĐỘNG CẢM BIẾN' : 'CHẾ ĐỘ K3: HẸN GIỜ LUÂN PHIÊN'; }
     if (id == 8) {
       curData.byp = curData.byp == 1 ? 0 : 1;
       var bypBtn = document.getElementById('btn_byp');
-      bypBtn.innerText = (curData.byp == 1) ? 'ĐANG BỎ QUA K2 (BẤM BẬT LẠI)' : 'BỎ QUA BẢO VỆ K2 (KHI LỖI QUE)';
+      bypBtn.innerText = (curData.byp == 1) ? 'ĐANG BỎ QUA K2 (BẤM ĐỂ BẬT LẠI BẢO VỆ)' : 'BỎ QUA BẢO VỆ K2 (TẠM TRONG 24H)';
       bypBtn.className = (curData.byp == 1) ? 'btn btn-danger' : 'btn btn-bypass';
     }
-    if (id == 21 && curData.t1 > 5) { curData.t1--; document.getElementById('t1').innerText = curData.t1; document.getElementById('tft_t1').innerText = curData.t1 + 's'; }
-    if (id == 22) { curData.t1++; document.getElementById('t1').innerText = curData.t1; document.getElementById('tft_t1').innerText = curData.t1 + 's'; }
-    if (id == 23 && curData.t3 > 5) { curData.t3--; document.getElementById('t3').innerText = curData.t3; document.getElementById('tft_t3').innerText = curData.t3 + 's'; }
-    if (id == 24) { curData.t3++; document.getElementById('t3').innerText = curData.t3; document.getElementById('tft_t3').innerText = curData.t3 + 's'; }
-    if (id == 25 && curData.t3off > 1) { curData.t3off--; document.getElementById('t3off').innerText = curData.t3off; document.getElementById('tft_t3off').innerText = curData.t3off + 'p'; }
-    if (id == 26) { curData.t3off++; document.getElementById('t3off').innerText = curData.t3off; document.getElementById('tft_t3off').innerText = curData.t3off + 'p'; }
+    if (id == 21 && curData.t1 > 5) { curData.t1--; document.getElementById('t1').innerText = curData.t1; }
+    if (id == 22 && curData.t1 < 240) { curData.t1++; document.getElementById('t1').innerText = curData.t1; }
+    if (id == 23 && curData.t3 > 5) { curData.t3--; document.getElementById('t3').innerText = curData.t3; }
+    if (id == 24 && curData.t3 < 240) { curData.t3++; document.getElementById('t3').innerText = curData.t3; }
+    if (id == 25 && curData.t3off > 1) { curData.t3off--; document.getElementById('t3off').innerText = curData.t3off; }
+    if (id == 26 && curData.t3off < 1000) { curData.t3off++; document.getElementById('t3off').innerText = curData.t3off; }
 
     if (useMqttFallback && mqttClient) {
       mqttClient.publish("miniaqua/drum/" + devId + "/cmd", String(id), { qos: 1 });
     } else {
       fetch('/btn?id=' + id).then(() => loadData()).catch(() => {
-        startMqtt4G();
-        setTimeout(() => { if (mqttClient) mqttClient.publish("miniaqua/drum/" + devId + "/cmd", String(id), { qos: 1 }); }, 400);
+        if (window.location.hostname !== '192.168.4.1') {
+          startMqtt4G();
+          setTimeout(() => { if (mqttClient) mqttClient.publish("miniaqua/drum/" + devId + "/cmd", String(id), { qos: 1 }); }, 400);
+        }
       });
     }
   };
 
   var scanWifi = () => {
-    pausePolling = true;
-    var msgEl = document.getElementById('wifi_box_msg');
-    msgEl.innerText = 'ĐANG QUÉT TÌM WI-FI (CHỜ 4S)...';
+    pausePolling = true; var msgEl = document.getElementById('wifi_box_msg');
+    msgEl.innerText = 'ĐANG QUÉT TÌM WI-FI 2.4GHz (CHỜ 4S)...';
     msgEl.style.color = '#ffffff';
     fetch('/scan').then(r => r.json()).then(list => {
-      pausePolling = false;
-      var sel = document.getElementById('wifi_select');
-      sel.style.display = 'block';
-      sel.innerHTML = '<option value="">-- CHỌN WI-FI NHÀ BẠN --</option>';
+      pausePolling = false; var sel = document.getElementById('wifi_select');
+      sel.style.display = 'block'; sel.innerHTML = '<option value="">-- CHỌN WI-FI NHÀ BẠN --</option>';
       if (list.length === 0) {
         msgEl.innerText = 'KHÔNG TÌM THẤY MẠNG WI-FI!';
-        msgEl.style.color = '#f87171';
+        msgEl.style.color = '#ef4444';
       } else {
         msgEl.innerText = 'TÌM THẤY ' + list.length + ' MẠNG! HÃY CHỌN:';
         msgEl.style.color = '#4ade80';
         list.forEach(item => {
-          var opt = document.createElement('option');
-          opt.value = item.ssid;
-          opt.innerText = item.ssid + ' (' + item.rssi + ' dBm)';
-          sel.appendChild(opt);
+          var opt = document.createElement('option'); opt.value = item.ssid; opt.innerText = item.ssid + ' (' + item.rssi + ' dBm)'; sel.appendChild(opt);
         });
       }
-    }).catch(e => {
-      pausePolling = false;
-      msgEl.innerText = 'LỖI QUÉT MẠNG (CHỈ QUÉT KHI NỐI WI-FI NỘI BỘ)!';
-      msgEl.style.color = '#f87171';
-    });
+    }).catch(e => { pausePolling = false; msgEl.innerText = 'LỖI QUÉT MẠNG (CHỈ QUÉT ĐƯỢC KHI KẾT NỐI WI-FI NỘI BỘ)!'; msgEl.style.color = '#ef4444'; });
   };
 
   var pickWifi = (val) => { if (val) document.getElementById('ssid').value = val; };
-
   var saveWifi = () => {
-    var s = document.getElementById('ssid').value.trim();
-    var p = document.getElementById('pass').value.trim();
+    var s = document.getElementById('ssid').value.trim(); var p = document.getElementById('pass').value.trim();
     var msgEl = document.getElementById('wifi_box_msg');
-    if (!s) { msgEl.innerText = 'CHƯA CHỌN TÊN WI-FI!'; msgEl.style.color = '#f87171'; return; }
-    pausePolling = true;
-    fetch('/wifi?ssid=' + encodeURIComponent(s) + '&pass=' + encodeURIComponent(p));
+    if(!s) { msgEl.innerText = 'CHƯA CHỌN TÊN WI-FI!'; msgEl.style.color = '#ef4444'; return; }
+    pausePolling = true; fetch('/wifi?ssid=' + encodeURIComponent(s) + '&pass=' + encodeURIComponent(p));
     var sec = 15;
-    msgEl.style.color = '#fde047';
+    msgEl.style.color = '#fcd34d';
     var timer = setInterval(() => {
-      msgEl.innerText = 'ĐANG KẾT NỐI [' + s + ']... (' + sec + 's)';
-      sec--;
+      msgEl.innerText = 'ĐANG KẾT NỐI [' + s + ']... (' + sec + 's)'; sec--;
       if (sec < 0) { clearInterval(timer); pausePolling = false; loadData(); }
     }, 1000);
   };
-
-  var clearWifi = () => {
-    fetch('/clearwifi').then(r => r.text()).then(msg => {
-      document.getElementById('wifi_box_msg').innerText = msg;
-      loadData();
-    });
-  };
+  var clearWifi = () => { fetch('/clearwifi').then(r => r.text()).then(msg => { document.getElementById('wifi_box_msg').innerText = msg; loadData(); }); };
 </script>
-</head>
-
-<body onload="loadData()">
-<div class="wrap">
-
-  <!-- KHUNG GIAO DIỆN ĐỒNG BỘ MÀN HÌNH TFT -->
-  <div class="tft-frame">
-    <div class="tft-header">
-      <div class="tft-top-row">
-        <h2 class="brand-title">ST DRUM</h2>
-        <div class="clock-badge" id="clk_val">00:00:00</div>
-      </div>
-      <div class="tft-sub-row">
-        <span class="id-pill" id="dev_id" onclick="changeDeviceId()" title="Bấm để đổi mã máy">ID: ĐANG TẢI...</span>
-        <span id="sys_ip">AP: 192.168.4.1</span>
-        <span id="net_banner" class="cloud-pill" onclick="startMqtt4G()">LAN / AP</span>
-      </div>
-      <div class="tft-sub-row" style="border-top:none; margin-top:3px; padding-top:0; font-size:11.5px;">
-        <span id="sys_up">WiFi: Đang kết nối...</span>
-        <span style="color:#38bdf8;">V18.4</span>
-      </div>
-    </div>
-
-    <div class="tft-info-grid">
-      <div class="tft-info-col">
-        <div class="kv-line"><span class="kv-label">K1 ON :</span><span class="kv-val" id="tft_t1">20s</span></div>
-        <div class="kv-line"><span class="kv-label">K3 ON :</span><span class="kv-val" id="tft_t3">20s</span></div>
-        <div class="kv-line"><span class="kv-label">K3 OFF :</span><span class="kv-val" id="tft_t3off">10p</span></div>
-      </div>
-      <div class="tft-info-col">
-        <div class="kv-cyan" id="tft_mode_stt">Chế độ: Tự động</div>
-        <div class="kv-green" id="tft_k2_stt">K2 tốt (0/20)</div>
-        <div class="kv-orange" id="tft_24h_stt">24h K1:0 K3:0</div>
-      </div>
-    </div>
-
-    <div class="sensor-grid">
-      <div class="sensor-box box-blue" id="col_s1">
-        <span class="s-title">K1 - BƠM</span>
-        <div class="ring-wrap ring-idle" id="s1_ring">TỐT</div>
-        <span class="s-status" id="s1_txt">Tốt (chờ)</span>
-      </div>
-      <div class="sensor-box box-purple" id="col_s2">
-        <span class="s-title">K3 - XỊT</span>
-        <div class="ring-wrap ring-clean" id="s2_ring">SẠCH</div>
-        <span class="s-status" id="s2_txt">Ngập (sạch)</span>
-      </div>
-      <div class="sensor-box box-green" id="col_s3">
-        <span class="s-title">K2 - CẠN</span>
-        <div class="ring-wrap ring-safe" id="s3_ring">0/20</div>
-        <span class="s-status" id="s3_txt">An toàn</span>
-      </div>
-    </div>
-
-    <div class="tft-footer-bar">
-      <span>Tủ điện: Giữ N4 HDSD | Giữ N5 Bỏ qua K2</span>
-      <button class="hdsd-link" onclick="toggleHDSD(true)">Xem HDSD</button>
-    </div>
-  </div>
-
-  <div id="warn_box" class="warn-banner"></div>
-  <div id="remind_box" class="remind-banner"></div>
-
-  <!-- TỔNG QUAN & ĐIỀU KHIỂN -->
-  <div class="card">
-    <div class="overview-title">TỔNG QUAN &amp; ĐIỀU KHIỂN</div>
-    <div class="ov-flex" style="margin-bottom: 14px;">
-      <div>
-        <p class="ov-text-green" id="ov_stt">HỆ THỐNG ĐANG CHỜ</p>
-        <p class="ov-text-grey">TỔNG SỐ LẦN MÁY HOẠT ĐỘNG:</p>
-      </div>
-      <p class="ov-count" id="ov_cnt">0</p>
-    </div>
-    <button class="btn btn-manual" id="btn_man" onclick="sendBtn(1)">KÍCH XỊT RỬA K3 (XỊT LỒNG) NGAY</button>
-    <button class="btn btn-mode" id="btn_mode" onclick="sendBtn(5)">CHẾ ĐỘ K3: AUTO CẢM BIẾN</button>
-    <button class="btn btn-bypass" id="btn_byp" onclick="sendBtn(8)">BỎ QUA BẢO VỆ K2 (KHI LỖI QUE)</button>
-  </div>
-
-  <!-- CÀI ĐẶT THỜI GIAN -->
-  <div class="card">
-    <div class="overview-title">CÀI ĐẶT THỜI GIAN</div>
-    <div class="ov-flex" style="margin-bottom:12px;">
-      <span class="ov-text-grey">K1 (ON - Bơm tràn):</span>
-      <div>
-        <button class="btn-sm" onclick="sendBtn(21)">-</button>
-        <span id="t1" class="time-val">-</span>s
-        <button class="btn-sm" onclick="sendBtn(22)">+</button>
-      </div>
-    </div>
-    <div class="ov-flex" style="margin-bottom:12px;">
-      <span class="ov-text-grey">K3 (ON - Xịt lồng):</span>
-      <div>
-        <button class="btn-sm" onclick="sendBtn(23)">-</button>
-        <span id="t3" class="time-val">-</span>s
-        <button class="btn-sm" onclick="sendBtn(24)">+</button>
-      </div>
-    </div>
-    <div class="ov-flex">
-      <span class="ov-text-grey">K3 (OFF - Nghỉ Timer):</span>
-      <div>
-        <button class="btn-sm" onclick="sendBtn(25)">-</button>
-        <span id="t3off" class="time-val">-</span>p
-        <button class="btn-sm" onclick="sendBtn(26)">+</button>
-      </div>
-    </div>
-  </div>
-
-  <!-- BẢNG THỐNG KÊ HOẠT ĐỘNG 24H -->
-  <div class="card">
-    <div class="overview-title">THỐNG KÊ HOẠT ĐỘNG 24H</div>
-    <div class="app-grid">
-      <div class="app-box">
-        <span class="app-label">SỐ LẦN CHẠY K1 (24H)</span>
-        <div class="app-val" id="k1_24_val">0</div>
-        <span class="app-sub" id="k1_24_sub">Bình thường</span>
-      </div>
-      <div class="app-box">
-        <span class="app-label">SỐ LẦN XỊT K3 (24H)</span>
-        <div class="app-val" id="k3_24_val">0</div>
-        <span class="app-sub">Nhánh xịt chính</span>
-      </div>
-      <div class="app-box">
-        <span class="app-label">TỔNG XẢ 24H (NGƯỠNG 300)</span>
-        <div class="app-val" id="w24_val">0 / 300</div>
-      </div>
-      <div class="app-box">
-        <span class="app-label">BÁO CẠN K2 (24H)</span>
-        <div class="app-val" id="k2_24_val">0 / 20</div>
-      </div>
-      <div class="app-box">
-        <span class="app-label">KHOẢNG CÁCH 2 LẦN XẢ</span>
-        <div class="app-val" id="avg_int">0p</div>
-      </div>
-      <div class="app-box">
-        <span class="app-label">RESET CHU KỲ 24H SAU</span>
-        <div class="app-val" id="rem_24h">24h 0p</div>
-        <button class="btn-sm" style="font-size:12px; margin-top:4px; padding:4px 10px;" onclick="sendBtn(30)">RESET NGAY</button>
-      </div>
-    </div>
-  </div>
-
-  <!-- NHẬT KÝ HOẠT ĐỘNG -->
-  <div class="card">
-    <div class="overview-title">NHẬT KÝ MÁY HOẠT ĐỘNG</div>
-    <div class="log-box" id="log_box"></div>
-  </div>
-
-  <!-- CẤU HÌNH WI-FI -->
-  <div class="card">
-    <div class="overview-title">CẤU HÌNH WI-FI</div>
-    <div id="wifi_box_msg" class="wifi-msg">BẤM NÚT QUÉT ĐỂ TÌM WI-FI</div>
-    <button class="btn btn-mode" onclick="scanWifi()">1. QUÉT TÌM WI-FI</button>
-    <select id="wifi_select" class="input-wifi" style="display:none;" onchange="pickWifi(this.value)"></select>
-    <input type="text" id="ssid" class="input-wifi" placeholder="TÊN WI-FI...">
-    <input type="text" id="pass" class="input-wifi" placeholder="MẬT KHẨU WI-FI...">
-    <button class="btn btn-manual" onclick="saveWifi()">2. LƯU &amp; KẾT NỐI</button>
-    <button class="btn btn-danger" onclick="clearWifi()">NGẮT &amp; XÓA WI-FI</button>
-  </div>
-
-  <!-- BẢO TRÌ & OTA -->
-  <div class="card">
-    <div class="overview-title">HỆ THỐNG &amp; CẬP NHẬT</div>
-    <button class="btn btn-mode" onclick="sendBtn(99)">LÀM MỚI LẠI MÀN HÌNH TỦ ĐIỆN</button>
-    <button class="btn btn-mode" onclick="sendBtn(100)">CẬP NHẬT PHẦN MỀM OTA</button>
-    <button class="btn btn-danger" onclick="sendBtn(9)">RESET TỔNG BỘ ĐẾM</button>
-  </div>
-
+</head><body onload="loadData()">
+<div class="header">
+  <h2>ST DRUM FILTER</h2>
+  <div class="id-badge" id="dev_id">MÃ MÁY: ĐANG TẢI...</div>
+  <div id="net_banner" class="net-banner" onclick="startMqtt4G()">ĐANG DÙNG WI-FI NỘI BỘ (AP / LAN)</div>
+  <div class="status-bar"><span id="sys_ip">AP: 192.168.4.1</span><span id="sys_up">WIFI: ĐANG KẾT NỐI...</span></div>
 </div>
 
-<!-- HỘP THOẠI HƯỚNG DẪN SỬ DỤNG -->
-<div id="hdsd_modal" class="modal-bg" onclick="if(event.target===this) toggleHDSD(false)">
-  <div class="modal-box">
-    <h3>HƯỚNG DẪN SỬ DỤNG ST DRUM FILTER</h3>
-    <ul>
-      <li><b>K1 - BƠM:</b> Dự phòng khi nước vượt ngưỡng hoặc K3 không xử lý kịp. Bình thường K1 chạy rất ít (0–4 lần/24h). Nếu <b>K1 nhảy vàng (≥5)</b> hoặc <b>đỏ (≥10)</b>, hãy kiểm tra lưới lọc bẩn hoặc vệ sinh đầu que cảm biến K3.</li>
-      <li><b>K3 - XỊT:</b> Kênh xịt rửa lồng chính. Hỗ trợ 2 chế độ <b>Auto cảm biến</b> và <b>Timer luân phiên</b> (chỉnh thời gian K3 ON / K3 OFF ngay trên web hoặc tủ).</li>
-      <li><b>K2 - CẠN:</b> Bảo vệ chống cạn cho bơm lọc. Nếu lỗi que đo tạm thời, có thể bật <b>Bỏ qua bảo vệ K2</b> (hoặc giữ nút N5 trên tủ).</li>
-      <li><b>Màn hình nghỉ:</b> Sau 2 phút không thao tác, màn hình tủ chuyển sang nền đen kèm chấm xanh nháy góc phải để tăng tuổi thọ màn hình; chạm nút bất kỳ để bật sáng lại.</li>
-      <li><b>Đổi mã máy 4G Cloud:</b> Bấm trực tiếp vào ô <b>ID: MA-xxxx</b> trên đầu trang để nhập mã máy khác.</li>
-    </ul>
-    <button class="btn btn-mode" style="margin-bottom:0;" onclick="toggleHDSD(false)">ĐÓNG HƯỚNG DẪN</button>
+<div id="warn_box" class="warn-banner"></div>
+<div id="remind_box" class="remind-banner"></div>
+
+<div class="sensor-grid">
+  <div class="sensor-box box-blue" id="col_s1"><span class="s-title">K1 - BƠM</span><div class="gauge-wrap"><div class="gauge-bg"></div><div id="s1_needle" class="gauge-needle"></div></div><span class="s-status" id="s1_txt">TỐT&#10;(CHỜ)</span></div>
+  <div class="sensor-box box-purple" id="col_s2"><span class="s-title">K3 - XỊT</span><div class="gauge-wrap"><div class="gauge-bg"></div><div id="s2_needle" class="gauge-needle"></div></div><span class="s-status" id="s2_txt">CẠN LỒNG&#10;(CHỜ XẢ)</span></div>
+  <div class="sensor-box box-green" id="col_s3"><span class="s-title">K2 - CẠN</span><div class="gauge-wrap"><div class="gauge-bg"></div><div id="s3_needle" class="gauge-needle"></div></div><span class="s-status" id="s3_txt">AN TOÀN&#10;(NGẬP)</span></div>
+</div>
+
+<div class="card">
+  <div class="overview-title">TỔNG QUAN &amp; ĐIỀU KHIỂN</div>
+  <div class="ov-flex" style="margin-bottom: 16px;">
+    <div><p class="ov-text-green" id="ov_stt">HỆ THỐNG ĐANG CHỜ</p><p class="ov-text-grey">TỔNG SỐ LẦN KÍCH XẢ TÍCH LŨY:</p><p class="ov-count" id="ov_cnt">0</p></div>
+  </div>
+  <button class="btn btn-manual" id="btn_man" onclick="sendBtn(1)">KÍCH XỊT RỬA K3 (XỊT LỒNG) NGAY</button>
+  <button class="btn btn-mode" id="btn_mode" onclick="sendBtn(5)">CHẾ ĐỘ K3: TỰ ĐỘNG CẢM BIẾN</button>
+  <button class="btn btn-bypass" id="btn_byp" onclick="sendBtn(8)">BỎ QUA BẢO VỆ K2 (TẠM TRONG 24H)</button>
+</div>
+
+<div class="card">
+  <div class="overview-title">CÀI ĐẶT THỜI GIAN CHU KỲ</div>
+  <div class="ov-flex" style="margin-bottom:14px;"><span class="ov-text-grey">BƠM K1 CHẠY (ON):</span><div><button class="btn-sm" onclick="sendBtn(21)">-</button><span id="t1" style="display:inline-block; width:45px; text-align:center; font-weight:900; font-size:20px; color: #ffffff;">-</span>s <button class="btn-sm" onclick="sendBtn(22)">+</button></div></div>
+  <div class="ov-flex" style="margin-bottom:14px;"><span class="ov-text-grey">XỊT LỒNG K3 (ON):</span><div><button class="btn-sm" onclick="sendBtn(23)">-</button><span id="t3" style="display:inline-block; width:45px; text-align:center; font-weight:900; font-size:20px; color: #ffffff;">-</span>s <button class="btn-sm" onclick="sendBtn(24)">+</button></div></div>
+  <div class="ov-flex"><span class="ov-text-grey">NGHỈ LUÂN PHIÊN K3 (OFF):</span><div><button class="btn-sm" onclick="sendBtn(25)">-</button><span id="t3off" style="display:inline-block; width:45px; text-align:center; font-weight:900; font-size:20px; color: #ffffff;">-</span>p <button class="btn-sm" onclick="sendBtn(26)">+</button></div></div>
+</div>
+
+<div class="card">
+  <div class="overview-title">THỐNG KÊ 24H &amp; CHẨN ĐOÁN LỒNG LỌC</div>
+  <div class="app-grid">
+    <div class="app-box"><span class="ov-text-grey">SỐ LẦN XẢ / 24H</span><div class="app-val" id="w24_val">0 / 300</div></div>
+    <div class="app-box"><span class="ov-text-grey">BÁO CẠN K2 / 24H</span><div class="app-val" id="k2_24_val">0 / 20</div></div>
+    <div class="app-box"><span class="ov-text-grey">TB GIÃN CÁCH XẢ</span><div class="app-val" id="avg_int">0 phút</div></div>
+    <div class="app-box"><span class="ov-text-grey">RESET CHU KỲ SAU</span><div class="app-val" id="rem_24h">24h 0p</div><button class="btn-sm" style="font-size:12px; margin-top:2px; padding:4px 8px; border-color: #005580;" onclick="sendBtn(30)">RESET 24H NGAY</button></div>
   </div>
 </div>
 
-</body>
-</html>
+<div class="card"><div class="overview-title">NHẬT KÝ MÁY HOẠT ĐỘNG</div><div class="log-box" id="log_box"></div></div>
+
+<div class="card">
+  <div class="overview-title">HƯỚNG DẪN SỬ DỤNG, SỰ CỐ &amp; BẢO HÀNH</div>
+  <div class="terms-strip"><b>Khuyến cáo lắp đặt &amp; vận hành:</b> Máy Drum cần lắp trong ngăn khô và bắt buộc có bơm chống cạn (K2); tủ điện đặt nơi cao khô ráo, xa khu ẩm thấp và bảo dưỡng lưới/kiểm tra que đo định kỳ. Mở mục dưới để xem đầy đủ điều kiện bảo hành.</div>
+  <button class="btn btn-guide" id="btn_guide" style="margin-bottom:0;" onclick="toggleGuide()">MỞ HƯỚNG DẪN &amp; ĐIỀU KHOẢN BẢO HÀNH</button>
+  <div id="guide_panel" class="guide-panel">
+    <div class="guide-tabs">
+      <div id="gtab_0" class="g-tab active" onclick="showGuideTab(0)">GIỚI THIỆU</div>
+      <div id="gtab_1" class="g-tab" onclick="showGuideTab(1)">HƯỚNG DẪN</div>
+      <div id="gtab_2" class="g-tab" onclick="showGuideTab(2)">XỬ LÝ LỖI</div>
+      <div id="gtab_3" class="g-tab" onclick="showGuideTab(3)">BẢO HÀNH</div>
+    </div>
+
+    <div id="gsec_0" class="g-sec active">
+      <h4>Giá trị &amp; Sự thông minh của tủ ST DRUM FILTER</h4>
+      <ul>
+        <li><span class="g-ok">Đo nước xung chống ăn mòn que đo:</span> Tủ cấp xung đo ngắt quãng thay vì cấp điện liên tục, giúp que inox bền bỉ nhiều năm, hạn chế đóng cặn và báo sai.</li>
+        <li><span class="g-ok">Bảo vệ 3 lớp an toàn tuyệt đối:</span> Tự ngắt bơm ngay khi cạn ngăn bơm (K2), tự cưỡng chế khóa khi rơ-le chạy quá giờ cài đặt, và có Watchdog tự khởi động lại nếu nhiễu điện.</li>
+        <li><span class="g-ok">Chẩn đoán sớm độ bẩn lưới Drum:</span> Theo dõi số lần xả và số lần cạn K2 trong 24h để nhắc vệ sinh lưới kịp thời trước khi tắc lọc hay ảnh hưởng cá Koi.</li>
+        <li><span class="g-ok">Chủ động &amp; Ổn định 24/7:</span> Chạy hoàn toàn độc lập ngay cả khi mất Internet; vẫn hỗ trợ giám sát qua 4G Cloud và cập nhật phần mềm OTA từ xa khi cần.</li>
+      </ul>
+      <h4>Nhiệm vụ 3 kênh điều khiển</h4>
+      <ul>
+        <li><span class="g-hl">K1 (Bơm xả):</span> Tự động bơm khi que S1 ngập nước, chạy đúng thời gian <b>K1 ON</b>.</li>
+        <li><span class="g-hl">K3 (Xịt rửa lồng):</span> Tự xịt khi nước trong lồng hạ thấp (que S2) ở chế độ Tự động, hoặc chạy luân phiên theo <b>K3 ON / K3 OFF</b> ở chế độ Hẹn giờ.</li>
+        <li><span class="g-hl">K2 (Bảo vệ chống cạn):</span> Giám sát mực nước ngăn bơm (que S3). Nếu hụt nước, lập tức ngắt bơm để chống cháy.</li>
+      </ul>
+    </div>
+
+    <div id="gsec_1" class="g-sec">
+      <h4>Thao tác 5 phím cứng trên mặt tủ</h4>
+      <ul>
+        <li><span class="g-hl">Nút 1:</span> Kích xịt rửa lồng K3 ngay lập tức (đồng thời dùng để mở khóa khi báo Khóa quá tải).</li>
+        <li><span class="g-hl">Nút 4 (bấm ngắn):</span> Chọn lần lượt mục cài đặt <b>K1 ON &rarr; K3 ON &rarr; K3 OFF &rarr; Thoát</b>.</li>
+        <li><span class="g-hl">Nút 2 (+) / Nút 3 (-):</span> Tăng hoặc giảm giá trị đang chọn (hệ thống tự lưu vào bộ nhớ).</li>
+        <li><span class="g-hl">Nút 5 (bấm ngắn):</span> Đổi nhanh giữa chế độ K3 <b>Tự động cảm biến</b> và <b>Hẹn giờ luân phiên</b>.</li>
+        <li><span class="g-ok">Giữ Nút 4 (2 giây):</span> Mở nhanh 8 trang HDSD &amp; Điều khoản bảo hành ngay trên màn hình tủ (bấm nút bất kỳ để lật trang).</li>
+        <li><span class="g-ok">Giữ Nút 5 (3 giây):</span> Bật/tắt nhanh chế độ <b>Bỏ qua bảo vệ K2</b> (tạm thời, tự bật lại bảo vệ sau reset 24h).</li>
+      </ul>
+      <h4>Kết nối Wi-Fi nhà để xem qua 4G</h4>
+      <ul>
+        <li>Bước 1: Dùng điện thoại bắt vào Wi-Fi do tủ phát ra tên <span class="g-hl" id="guide_dev_id">ST_DRUM_MA-XXXX</span> (Mật khẩu: <b>12345678</b>).</li>
+        <li>Bước 2: Mở trình duyệt vào địa chỉ <b>192.168.4.1</b>, kéo xuống mục <b>Cấu hình Wi-Fi</b>.</li>
+        <li>Bước 3: Bấm <b>1. Quét tìm Wi-Fi</b> &rarr; Chọn Wi-Fi 2.4GHz của nhà &rarr; Nhập mật khẩu &rarr; Bấm <b>2. Lưu &amp; Kết nối</b>.</li>
+      </ul>
+    </div>
+
+    <div id="gsec_2" class="g-sec">
+      <h4>Hướng dẫn xử lý tạm thời theo tính năng tủ</h4>
+      <ul>
+        <li><span class="g-err">1. Báo Cạn K2 (Ngắt bơm):</span> Kiểm tra nguồn nước cấp vào hồ và tình trạng tắc lưới Drum. Nếu nước vẫn đủ nhưng tủ vẫn báo cạn do bám bẩn hoặc hỏng que K2, hãy bấm <b>Bỏ qua bảo vệ K2</b> trên Web (hoặc <b>giữ Nút 5 trên tủ 3 giây</b>) để lọc chạy tạm. Chế độ này sẽ <b>tự tắt và bật lại bảo vệ K2 sau chu kỳ reset 24h</b> nếu chưa sửa hoặc vệ sinh.</li>
+        <li><span class="g-err">2. Báo KHÓA AN TOÀN QUÁ TẢI:</span> Xuất hiện khi rơ-le K1/K3 chạy vượt quá thời gian cài đặt + 8 giây. Kiểm tra xem que đo S1/S2 có bị kẹt hay chạm chập không, sau đó bấm <b>Nút 1 trên tủ</b> (hoặc nút <b>Kích xịt K3</b> trên Web) để mở khóa.</li>
+        <li><span class="g-err">3. Lỗi que đo K3 (không tự xịt hoặc xịt liên tục):</span> Bấm <b>Nút 5 trên tủ</b> (hoặc nút <b>Chế độ K3</b> trên Web) để chuyển sang chế độ <b>Hẹn giờ luân phiên</b>, tủ sẽ tự xịt đều đặn theo K3 ON / K3 OFF cho đến khi sửa xong que đo.</li>
+        <li><span class="g-hl">4. Cảnh báo Drum bẩn (&gt;20 lần cạn K2 hoặc &gt;300 lần xả/24h):</span> Lưới lọc đang bị đóng cặn/rêu mịn làm nước thoát chậm. Cần rửa sạch lưới bằng vòi áp lực hoặc dung dịch vệ sinh chuyên dụng.</li>
+        <li><span class="g-hl">5. Mất mạng Internet / Đứt Wi-Fi nhà:</span> Tủ vẫn chạy tự động 100% bình thường. Nếu cần thao tác bằng điện thoại tại chỗ, kết nối thẳng vào Wi-Fi tủ phát ra và truy cập <b>192.168.4.1</b>.</li>
+      </ul>
+    </div>
+
+    <div id="gsec_3" class="g-sec">
+      <h4>Yêu cầu lắp đặt bắt buộc</h4>
+      <ul>
+        <li><span class="g-hl">Máy Drum:</span> Phải lắp đặt trong ngăn khô và bắt buộc có bơm chống cạn (giám sát bảo vệ qua kênh K2).</li>
+        <li><span class="g-hl">Tủ điện:</span> Đặt nơi cao, khô ráo, thoáng khí; tránh xa khu vực ẩm thấp, mưa tạt hoặc có nguy cơ ngập nước.</li>
+        <li><span class="g-hl">Đấu nối điện:</span> Đi dây cảm biến tách xa đường dây điện 220V và đấu bơm/tải đúng công suất chịu đựng của rơ-le.</li>
+      </ul>
+      <h4>Vận hành &amp; bảo dưỡng định kỳ</h4>
+      <ul>
+        <li>Máy sẽ không bền mãi nếu bỏ mặc. Cần vệ sinh lưới lọc định kỳ để tránh đóng rêu/cặn gây tắc &amp; quá tải; kiểm tra đầu que đo, van &amp; phao cấp nước thường xuyên.</li>
+        <li>Xem bộ đếm 24h trên tủ hoặc Web: khi vượt <b>300 lần xả</b> hoặc <b>K2 báo cạn trên 20 lần</b>, lưới đã bẩn và cần vệ sinh ngay.</li>
+      </ul>
+      <h4>Điều kiện &amp; phạm vi bảo hành</h4>
+      <ul>
+        <li><span class="g-ok">Được bảo hành:</span> Lỗi kỹ thuật của bo mạch/tủ điện khi lắp đặt và bảo dưỡng đúng hướng dẫn.</li>
+        <li><span class="g-err">KHÔNG bảo hành:</span> Hư hỏng do ngập nước, ẩm mốc, đấu sai điện, tự ý sửa mạch, bỏ bảo trì hoặc bỏ chống cạn.</li>
+        <li><span class="g-hl">Miễn trừ:</span> Bảo hành chỉ giới hạn ở thiết bị điều khiển, <b>không đền bù rủi ro vật nuôi</b> và tài sản phát sinh trong quá trình vận hành hồ.</li>
+      </ul>
+      <p style="margin:8px 0 0 0; color:#7dd3fc;"><i>Lưu ý: Khuyến cáo hiển thị 10 giây khi bật nguồn và lưu cố định tại trang 6–8 trong mục HDSD trên từng máy (giữ Nút 4 trên tủ 2 giây). Chế độ Bỏ qua K2 tự về mặc định (bật lại bảo vệ) sau reset 24h.</i></p>
+    </div>
+  </div>
+</div>
+
+<div class="card">
+  <div class="overview-title">CẤU HÌNH WI-FI NHÀ (ĐỒNG BỘ GIỜ &amp; 4G CLOUD)</div>
+  <div id="wifi_box_msg" class="wifi-msg">BẤM NÚT QUÉT ĐỂ TÌM WI-FI</div>
+  <button class="btn btn-mode" onclick="scanWifi()">1. QUÉT TÌM WI-FI</button>
+  <select id="wifi_select" class="input-wifi" style="display:none;" onchange="pickWifi(this.value)"></select>
+  <input type="text" id="ssid" class="input-wifi" placeholder="TÊN WI-FI...">
+  <input type="text" id="pass" class="input-wifi" placeholder="MẬT KHẨU WI-FI...">
+  <button class="btn btn-manual" onclick="saveWifi()">2. LƯU &amp; KẾT NỐI</button>
+  <button class="btn btn-danger" style="margin-bottom:0;" onclick="clearWifi()">NGẮT &amp; XÓA WI-FI</button>
+</div>
+
+<button class="btn btn-mode" onclick="sendBtn(99)">LÀM MỚI LẠI MÀN HÌNH TỦ ĐIỆN</button>
+<button class="btn btn-mode" onclick="sendBtn(100)">CẬP NHẬT PHẦN MỀM OTA</button>
+<button class="btn btn-danger" onclick="sendBtn(9)">RESET TỔNG BỘ ĐẾM</button>
+</body></html>
