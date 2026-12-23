@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="vi"><head>
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no" charset="UTF-8">
-<title>ST DRUM FILTER - V18.6</title>
+<title>ST DRUM FILTER - V18.6.1</title>
 <script src="https://unpkg.com/mqtt/dist/mqtt.min.js" async></script>
 <style>
   body { background-color: #03031f; color: #ffffff; font-family: Arial, Helvetica, sans-serif; font-weight: bold; margin: 0; padding: 12px; }
@@ -80,10 +80,11 @@
   var devId = urlParams.get('id') || localStorage.getItem('saved_device_id') || "MA-9059";
   if (devId) { localStorage.setItem('saved_device_id', devId); }
   var useMqttFallback = false;
-  var curData = { t1: 20, t3: 20, t3off: 30, mode: 0, byp: 0, rk1: 0, rk3: 0, lock: 0 };
+  var curData = { t1: 20, t3: 20, t3off: 30, mode: 0, byp: 0, rk1: 0, rk3: 0, rk3_off: 0, k3_alt: 0, lock: 0 };
   var lockUntil = 0;
   var localRk1 = 0;
   var localRk3 = 0;
+  var localRk3Off = 0;
 
   var fmtMin = (sec) => {
     var s = parseInt(sec) || 0;
@@ -127,10 +128,20 @@
     }
 
     if (maxRem > 0) {
-      sttEl.innerText = 'ĐANG CHẠY: K1 (' + localRk1 + 's) | K3 (' + localRk3 + 's)';
-      sttEl.style.color = '#4ade80';
+      if (localRk3 > 0 && curData.k3_alt == 1) {
+        sttEl.innerText = (localRk1 > 0 ? 'K1 (' + localRk1 + 's) | ' : '') + 'LUÂN PHIÊN K3: ĐANG XỊT (' + localRk3 + 's)';
+        sttEl.style.color = '#f59e0b';
+      } else {
+        sttEl.innerText = 'ĐANG CHẠY: K1 (' + localRk1 + 's) | K3 (' + localRk3 + 's)';
+        sttEl.style.color = '#4ade80';
+      }
       btnMan.innerText = 'ĐANG XỊT RỬA... CÒN ' + maxRem + ' GIÂY';
       btnMan.className = 'btn btn-bypass';
+    } else if (localRk3Off > 0) {
+      sttEl.innerText = (curData.k3_alt == 1 ? 'K3 CẠN → LUÂN PHIÊN | ĐẾM OFF: ' : 'HẸN GIỜ K3 | ĐẾM OFF: ') + fmtMin(localRk3Off);
+      sttEl.style.color = (curData.k3_alt == 1) ? '#f59e0b' : '#c084fc';
+      btnMan.innerText = 'KÍCH XỊT RỬA K3 (XỊT LỒNG) NGAY';
+      btnMan.className = 'btn btn-manual';
     } else {
       sttEl.innerText = 'HỆ THỐNG ĐANG CHỜ';
       sttEl.style.color = '#8ab4f8';
@@ -140,9 +151,16 @@
   };
 
   setInterval(() => {
-    if (localRk1 > 0 || localRk3 > 0) {
+    if (localRk1 > 0 || localRk3 > 0 || (localRk3Off > 0 && !curData.k3_run && curData.lock == 0)) {
       if (localRk1 > 0) localRk1--;
       if (localRk3 > 0) localRk3--;
+      if (localRk3 === 0 && !curData.k3_run && curData.lock == 0 && localRk3Off > 0) {
+        localRk3Off--;
+        var txt2El = document.getElementById('s2_txt');
+        if (txt2El && !curData.lock && localRk3Off > 0) {
+          txt2El.innerText = 'ĐẾM OFF\n(' + fmtMin(localRk3Off) + ')';
+        }
+      }
       updateCountdownUI();
     }
   }, 1000);
@@ -168,6 +186,7 @@
     if (Date.now() > lockUntil) {
       localRk1 = parseInt(d.rk1) || 0;
       localRk3 = parseInt(d.rk3) || 0;
+      localRk3Off = parseInt(d.rk3_off) || 0;
       if (d.k1_run && localRk1 === 0) localRk1 = d.t1;
       if (d.k3_run && localRk3 === 0) localRk3 = d.t3;
       updateCountdownUI();
@@ -197,8 +216,13 @@
       ndl2.style.transform = 'rotate(0deg)'; txt2.innerText = 'BỊ KHÓA\nQUÁ TẢI!';
       col2.className = 'sensor-box box-red error-blink';
     } else if (localRk3 > 0 || d.k3_run) {
-      ndl2.style.transform = 'rotate(90deg)'; txt2.innerText = 'ĐANG XỊT\n(' + localRk3 + 's)';
+      ndl2.style.transform = 'rotate(90deg)';
+      txt2.innerText = (d.k3_alt == 1 ? 'XỊT LUÂN PHIÊN' : 'ĐANG XỊT') + '\n(' + localRk3 + 's)';
       col2.className = 'sensor-box box-yellow';
+    } else if (localRk3Off > 0) {
+      ndl2.style.transform = 'rotate(-45deg)';
+      txt2.innerText = 'ĐẾM OFF\n(' + fmtMin(localRk3Off) + ')';
+      col2.className = (d.k3_alt == 1) ? 'sensor-box box-yellow' : 'sensor-box box-purple';
     } else if (k3_ngap) {
       ndl2.style.transform = 'rotate(45deg)'; txt2.innerText = 'CẢM BIẾN NGẬP\n(SẠCH)';
       col2.className = 'sensor-box box-purple';
@@ -246,7 +270,17 @@
 
     if (Date.now() > lockUntil) {
       document.getElementById('ov_cnt').innerText = d.cnt;
-      document.getElementById('btn_mode').innerText = d.mode == 0 ? 'CHẾ ĐỘ K3: TỰ ĐỘNG CẢM BIẾN' : 'CHẾ ĐỘ K3: HẸN GIỜ LUÂN PHIÊN';
+      var modeBtn = document.getElementById('btn_mode');
+      if (d.mode == 1) {
+        modeBtn.innerText = 'CHẾ ĐỘ K3: HẸN GIỜ LUÂN PHIÊN';
+        modeBtn.className = 'btn btn-mode';
+      } else if (d.k3_alt == 1) {
+        modeBtn.innerText = 'CHẾ ĐỘ K3: LUÂN PHIÊN (K3 CẠN)';
+        modeBtn.className = 'btn btn-bypass';
+      } else {
+        modeBtn.innerText = 'CHẾ ĐỘ K3: TỰ ĐỘNG CẢM BIẾN';
+        modeBtn.className = 'btn btn-mode';
+      }
       document.getElementById('btn_byp').innerText = (d.byp == 1) ? 'ĐANG BỎ QUA K2 (BẤM ĐỂ BẬT LẠI BẢO VỆ)' : 'BỎ QUA BẢO VỆ K2 (TẠM TRONG 24H)';
 
       var bypBtn = document.getElementById('btn_byp');
@@ -316,8 +350,15 @@
   var sendBtn = (id) => {
     if (id == 100) { if (!confirm('Bạn có chắc chắn muốn cập nhật phần mềm OTA từ GitHub không?')) return; }
     lockUntil = Date.now() + 3000;
-    if (id == 1) { curData.lock = 0; localRk3 = curData.t3 || 20; updateCountdownUI(); }
-    if (id == 5) { curData.mode = curData.mode == 0 ? 1 : 0; document.getElementById('btn_mode').innerText = curData.mode == 0 ? 'CHẾ ĐỘ K3: TỰ ĐỘNG CẢM BIẾN' : 'CHẾ ĐỘ K3: HẸN GIỜ LUÂN PHIÊN'; }
+    if (id == 1) { curData.lock = 0; localRk3 = curData.t3 || 20; localRk3Off = 0; updateCountdownUI(); }
+    if (id == 5) {
+      curData.mode = curData.mode == 0 ? 1 : 0;
+      curData.k3_alt = 0;
+      localRk3Off = 0;
+      var mb = document.getElementById('btn_mode');
+      mb.innerText = curData.mode == 0 ? 'CHẾ ĐỘ K3: TỰ ĐỘNG CẢM BIẾN' : 'CHẾ ĐỘ K3: HẸN GIỜ LUÂN PHIÊN';
+      mb.className = 'btn btn-mode';
+    }
     if (id == 8) {
       curData.byp = curData.byp == 1 ? 0 : 1;
       var bypBtn = document.getElementById('btn_byp');
@@ -475,7 +516,7 @@
       <ul>
         <li><span class="g-err">1. Báo Cạn K2 (Ngắt bơm):</span> Kiểm tra nguồn nước cấp vào hồ và tình trạng tắc lưới Drum. Nếu nước vẫn đủ nhưng tủ vẫn báo cạn do bám bẩn hoặc hỏng que K2, hãy bấm <b>Bỏ qua bảo vệ K2</b> trên Web (hoặc <b>giữ Nút 5 trên tủ 3 giây</b>) để lọc chạy tạm. Chế độ này sẽ <b>tự tắt và bật lại bảo vệ K2 sau chu kỳ reset 24h</b> nếu chưa sửa hoặc vệ sinh.</li>
         <li><span class="g-err">2. Báo KHÓA AN TOÀN QUÁ TẢI:</span> Xuất hiện khi rơ-le K1/K3 chạy vượt quá thời gian cài đặt + 8 giây. Kiểm tra xem que đo S1/S2 có bị kẹt hay chạm chập không, sau đó bấm <b>Nút 1 trên tủ</b> (hoặc nút <b>Kích xịt K3</b> trên Web) để mở khóa.</li>
-        <li><span class="g-err">3. Lỗi que đo K3 (không tự xịt hoặc xịt liên tục):</span> Bấm <b>Nút 5 trên tủ</b> (hoặc nút <b>Chế độ K3</b> trên Web) để chuyển sang chế độ <b>Hẹn giờ luân phiên</b>, tủ sẽ tự xịt đều đặn theo K3 ON / K3 OFF cho đến khi sửa xong que đo.</li>
+        <li><span class="g-err">3. Lỗi que đo K3:</span> Nếu que S2 báo cạn liên tục, tủ sẽ <b>tự động chuyển sang Luân phiên</b> và đếm ngược OFF theo K3 ON / K3 OFF (ngập lại tự về Tự động). Nếu que lỗi không tự kích xịt, bấm <b>Nút 5 trên tủ</b> (hoặc nút <b>Chế độ K3</b> trên Web) để chuyển sang <b>Hẹn giờ luân phiên</b> chạy tạm.</li>
         <li><span class="g-hl">4. Cảnh báo Drum bẩn (&gt;20 lần cạn K2 hoặc &gt;300 lần xả/24h):</span> Lưới lọc đang bị đóng cặn/rêu mịn làm nước thoát chậm. Cần rửa sạch lưới bằng vòi áp lực hoặc dung dịch vệ sinh chuyên dụng.</li>
         <li><span class="g-hl">5. Mất mạng Internet / Đứt Wi-Fi nhà:</span> Tủ vẫn chạy tự động 100% bình thường. Nếu cần thao tác bằng điện thoại tại chỗ, kết nối thẳng vào Wi-Fi tủ phát ra và truy cập <b>192.168.4.1</b>.</li>
       </ul>
